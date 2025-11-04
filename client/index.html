@@ -1,0 +1,81 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Chat</title>
+  <script 
+    src="https://cdn.socket.io/4.8.1/socket.io.min.js" 
+    integrity="sha384-mkQ3/7FUtcGyoppY6bz/PORYoGqOl7/aSUMn2ymDOJcapfS6PHqxhRTMh1RR0Q6+" 
+    crossorigin="anonymous">
+  </script>
+</head>
+<body>
+  <h1>679 Chat</h1>
+
+  <div id="joinChat">
+    <input id="usernameInput" />
+    <button onclick="joinChat()">Join Chat</button>
+  </div>  
+
+  <div id="chat">
+    <input id="msgInput" />
+    <button onclick="sendMsg()">Send</button>
+    <input id="roomMsgInput" type="checkbox" />
+    <label for="roomMsgInput">Send to room</label>
+    <ul id="messages"></ul>
+  </div>  
+
+  <div id="rooms">
+    <input id="roomInput" />
+    <button onclick="joinRoom()">Join Room</button>
+    <ul id="roomMessages"></ul>
+  </div>
+
+  <script>
+    const port = 51679; // must match server port
+    const socket = io(`http://localhost:${port}`);
+
+    function sendMsg() {
+      const msg = document.getElementById('msgInput').value;
+      const useRoom = document.getElementById('roomMsgInput').checked;
+      const roomName = useRoom ? document.getElementById('roomInput').value : null;
+      socket.emit('chatMessage', msg, roomName);
+    }
+
+    function joinChat() {
+      const username = document.getElementById('usernameInput').value;
+      const userId = new Date().getTime().toString();
+      socket.emit('joinChat', {username, userId});
+    }
+
+   function joinRoom() {
+      const roomName = document.getElementById('roomInput').value;
+      socket.emit('joinRoom', roomName);
+    }
+
+    socket.on('chatMessage', (msg, username, roomName) => {
+        const li = document.createElement('li');
+        li.textContent = `${username}: ${msg}`;
+        console.log("got message", msg, username, roomName);
+        if (roomName) {
+          document.getElementById('roomMessages').appendChild(li);
+        } else {
+          document.getElementById('messages').appendChild(li);
+        }
+    });
+
+    socket.on('userJoined', username => {
+        const li = document.createElement('li');
+        li.textContent = `${username} joined the chat`;
+        document.getElementById('messages').appendChild(li);
+    });
+
+    socket.on('userJoinedRoom', (username, roomName) => {
+      const li = document.createElement('li');
+      li.textContent = `${username} joined room ${roomName}`;
+      document.getElementById('roomMessages').appendChild(li);
+    })
+  </script>
+  </body> 
+</html>
